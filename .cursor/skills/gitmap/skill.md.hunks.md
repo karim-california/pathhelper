@@ -4,14 +4,21 @@ Preserve target-specific lines and incorporate upstream GitMap rules.
 
 ## Upstream Lines Absent Locally
 ```diff
++ | ❌ `gh auth login` interactive prompts or plaintext `.env` files | ✅ `gitmap login --web`, `gitmap login --status`, `gitmap login --token <PAT>`, `gitmap +login`, `gitmap +login repair` | Token validated via GitHub API before writing; probe-first conditional `GH_TOKEN` scrub keeps valid/offline tokens untouched; multi-provider hub supports GitHub, GitLab, Azure, Bitbucket, Gitea & Custom. |
 + | ❌ Running legacy `29-cloudstrike-logs/` scripts or raw CrowdStrike / Game Bar AppX queries | ✅ `gitmap cloudstrike <status\|scan\|correlate\|history\|ls\|export\|inspect\|investigate\|commands\|gamebar\|setup\|doctor>` (aliases: `cloud-strike`, `csl`, `falcon`) & MCP `gitmap_cloudstrike` | Native Go Falcon Event ID 3 correlation, Devin session matching, Game Bar AppX toggle (safe `isDryRun = true` default), and `cloudstrikedb` Split-DB persistence. |
 + | ❌ Legacy `conversation_repository.py` or manual Devin `.jsonl` / Copilot `chatSessions/*.json` parsing | ✅ `gitmap cursor <list\|extract\|export\|transition\|analytics> [--format devin-jsonl\|copilot-json]` & MCP `gitmap_cursor` | Native Go stream parsing, `devin-jsonl` / `copilot-json` export, any-to-any tool transitions, and unified cross-tool analytics (`cursor`, `antigravity`, `devin`, `copilot`). |
 + | ❌ Manual bug tracking or un-scored defect notes | ✅ `gitmap bug record --title "..." [--stack-trace "..."]`, `gitmap bug rca <id>`, `gitmap bug stats` & MCP `gitmap_bug_record` | Structured `ErrorsTelemetry` + origin frame extraction, 4-part RCA lifecycle (`RcaStateType`), and deterministic `CalculateRcaScore` telemetry in `.gitmap/bugs.db`. |
 + | ❌ Ad-hoc SQLite queries or manual CSV/Markdown table dumps on domain DBs | ✅ `gitmap db stats [--db <alias>]`, `gitmap db query "<SQL>" --db <alias> --format json\|csv\|md --out <file>` | Read-only Split-DB stats and multi-format exports across domain aliases (`bug`, `cloudstrike`, `muse`, `vmware`, `agyopt`, `cursormem`, plus core aliases). |
 + | ❌ Legacy `muse.py` injection or manual CDP inspection without Web UI telemetry | ✅ `gitmap muse inject` & Muse Web UI (`/muse`, `/api/muse/status`, `/api/muse/chats`, `/api/muse/inject`, `/api/muse/doctor`) | Unified React UI + Go HTTP API for fleet account status, cached IndexedDB chats, and SHA-256 deduplicated prompt injection. |
 + | ❌ Ad-hoc GitLab release packaging or unverified manual binary replacement | ✅ `scripts/deploy-gitlab.ps1`, `scripts/deploy-gitlab.sh`, `03-ai-scripts/78-gitmap-gitlab-deploy.py`, `gitmap update --url <manifest-url>`, `gitmap self-update --url <manifest-url>`, `gitmap self-deploy` | Enforces version gate, `.zip` + `.7z.*` chunking, `binary-info.json` + HTTP 200 verification, custom manifest URL updates, and atomic self-deploy with `.old` rollback. |
++ | ❌ Raw `git ls-remote --tags`, `glab api .../protected_branches`, `glab api .../housekeeping -f task=gc`, custom PowerShell tag-purge scripts, or manual GitHub/Azure tag deletion loops | ✅ `gitmap tag <query\|ls\|status\|rm\|purge\|compact-purge\|stats\|protect\|housekeeping\|desktop-sync> [--account <alias>] [--provider auto\|git\|gitlab\|github\|azure\|desktop]` (`gitmap azure ...`, `gitmap gitlab tags\|purge-tags\|compact-purge\|stats\|protect`, MCP `gitmap_tag`) | Unified pure-Go SemVer tag query/classification, batch-40 tag deletion, clean orphan history compaction, `defer`-guaranteed branch relock, safe GitLab `/housekeeping` (auto 400 fallback), storage MB telemetry, Desktop sync, and scoped RSA-4096 `--account` selection. |
 + | ❌ Writing, committing, or syncing into external `setup` (`lxdc/setup`) | ✅ Strictly read-only unless explicitly requested by user (`IsNonOwnedRepo` & `EXCLUDED_REPOS = {"setup", "lxdc/setup"}`) | Prevents accidental writes or template propagation into external `setup` repo during `gitmap sync` or `03-ai-scripts/76-sync-shared-from-gitmap.py`. |
 + | ❌ Ad-hoc scripts or manual deletes across `.ai-memory/` and `02-spec/` | ✅ `gitmap consolidate <audit\|plan\|prompt\|apply\|verify>` (`aimem`, `ai-memory`, `compact-memory`) | Pure-Go `consolidatedb` Split-DB compaction, backup-gated `--execute` guard, protection locks, `what-to-read <= 25 KB` trimmer, and code-vs-spec drift probes. |
++ | ❌ Full `git clone` of multi-GiB binary deploy repo | ✅ `gitmap repo-rebuild inspect\|extract` (SSH `git archive --remote`) | Avoids `> 2m` clone hangs and HTTP `429` bursts. |
++ | ❌ `aria2c -j 12` bursts against GitLab raw files | ✅ `gitmap repo-rebuild lfs-backup\|extract` | Bounded concurrency (`--concurrency 4`) + `Retry-After` backoff + SHA-256 verification. |
++ | ❌ `git gc --aggressive` on incompressible `.7z`/binary packs | ✅ `gitmap repo-rebuild build-orphan` (`git repack -ad`) | Single pack in seconds without `> 5m` CPU stalls. |
++ | ❌ Ad-hoc `git commit-tree` orphan scripts | ✅ `gitmap repo-rebuild build-orphan --author-name ...` | Preserves dates, exact tags, LFS store & `git fsck --full`. |
++ | ❌ Raw `glab api -X DELETE projects/...` + manual recreate | ✅ `gitmap repo-rebuild delete-recreate --execute --confirm-delete <slug>` | 3 safety interlocks, HTTP `404` polling, metadata & LFS restore. |
 + - ❌ **BANNED:** Markdown image embeds with absolute paths or `file://` URIs (`/<user>/.../shot.png` or `file:///<drive>/...`)
 + 27. **Native Cross-Platform Replacement for Legacy Repo-Cache Python/PowerShell Automation (`Spec 538`):**
 + Never shell out to legacy Python or PowerShell scripts (`manage-vm.ps1`, `migrate-cursor-memories-conversations.py`, `muse.py`, `optimize_update.py`). Use the native cross-platform (Windows + Linux + macOS) Go subcommands and their matching MCP tools (`gitmap_os`, `gitmap_agy`, `gitmap_cursor`, `gitmap_muse`, `gitmap_vmware`):
@@ -135,6 +142,8 @@ Preserve target-specific lines and incorporate upstream GitMap rules.
 + # Standalone Multi-Instance Orchestration & Loop Runtime (Plan 582)
 + # Pure-Go direct CDP + SQLite + transcript harvester (zero AGM runtime dependency).
 + gitmap orchestrate ls --project gitmap --json
++ gitmap orchestrate status --project gitmap --json
++ gitmap orchestrate enqueue --project gitmap --instance exec-i --stage execute --prompt "Next wave" [--dry-run] --json
 + gitmap orchestrate instances --json
 + gitmap orchestrate send --instance exec-i --new-chat --wait --prompt "Audit cli/cmdloop"
 + gitmap orchestrate relay --from-instance plan-i --to-instance exec-i --stage-role execute --new-chat --wait
@@ -147,4 +156,61 @@ Preserve target-specific lines and incorporate upstream GitMap rules.
 + gitmap loop start <workflowId> --wait|--detach
 + gitmap loop retry <workflowId> --from-start
 + # MCP tools: 41 gitmap_loop_* + 16 gitmap_orch_* (57 total); see gitmap-loop-and-orchestration skill.
++ # Multi-Account +login, RSA-4096 Token Vault, OpenTofu/Terraform & Repo Governance (Plan 583 / Plan 588)
++ gitmap +login add --alias work --provider github --email work@example.com --token-stdin
++ gitmap +login ls --json
++ gitmap +login show --repo . --json
++ gitmap +login ssh gen work --json
++ gitmap +login token meta work --json
++ gitmap +login bind work --auth-mode ssh
++ gitmap +login repair --json
++ gitmap clone https://github.com/acme/repo.git --login work
++ gitmap tf detect --json
++ gitmap tf discover --dir infra --json
++ gitmap tf run --dir infra --dry-run --json
++ gitmap tf apply --dir infra --confirm-apply
++ gitmap repo category set client --repo . --login work
++ gitmap repo category check --repo . --op push_main --json
++ gitmap jira auth-tick --dry-run --json
++ gitmap jira revisions PROJ-101 --json
++ gitmap jira compare PROJ-101 --json
++ gitmap schedule all --json
++ gitmap schedule os-status --dry-run --json
++ # Scheduled SSH Deploy, Pull-All Login Tracking, Repo SSH Switch & Replace-User
++ gitmap ssh redeploy status --json
++ gitmap ssh redeploy schedule --every 12h --targets all --os-install --json
++ gitmap ssh redeploy tick --force --dry-run --json
++ gitmap ssh config set redeployInterval 12h --json
++ gitmap ssh switch-repos --dry-run --json
++ gitmap ssh switch-repos --try-each --apply
++ gitmap pull-all --to-ssh --verify-ssh
++ gitmap pull-all --fix-login-first
++ gitmap replace-user <old-user> <new-user> --roots . --include-git-remotes --include-sqlite --dry-run --json
++ gitmap change-user <old-user> <new-user> --roots . --include-git-remotes --apply
++ # MCP tools: gitmap_login_profiles, gitmap_repo_category, gitmap_tf, gitmap_pull, gitmap_ssh, gitmap_change_user, gitmap_deploy
++ # Multi-Forge Tag Query, Batched Purge, Orphan Compact & Scoped Credentials (Plan 589)
++ # Works across GitLab, GitHub, Azure DevOps, Raw Git, Bitbucket, Gitea & GitHub Desktop with `--account <alias>`.
++ gitmap tag query --account rup-gl --keep-last 10 --json
++ gitmap tag status --provider gitlab --project rup-gitlab/deploy-antigravity-manager --json
++ gitmap tag rm v5.100.0 v5.101.0 --provider azure --account work-ado --project myorg/myproj/myrepo --yes
++ gitmap tag purge --before v5.250.0 --purge v5.261.0 --batch-size 40 --dry-run --json
++ gitmap tag compact-purge --account rup-gl --project rup-gitlab/deploy-antigravity-manager --keep-from v5.250.1 --purge v5.261.0 --orphan --retag-kept --batch-size 40 --yes --json
++ gitmap gitlab stats --account rup-gl --project rup-gitlab/deploy-antigravity-manager --json
++ gitmap gitlab protect --account rup-gl --project rup-gitlab/deploy-antigravity-manager --lock --json
++ gitmap gitlab housekeeping --account rup-gl --project rup-gitlab/deploy-antigravity-manager --json
++ gitmap azure tags --account work-ado --project myorg/myproj/myrepo --json
++ gitmap tag desktop-sync --repo . --account personal-gh
++ # MCP tool: gitmap_tag (actions: query|list|status|rm|purge|compact-purge|stats|protect|housekeeping|desktop-sync)
++ 33. **SSH Transport Propagation, Non-Interactive GCM Guard & Single-Binary Doctor (`Plan 591` / `RCA-91`):**
++ - **`gitmap pa --ssh` Automatic `--to-ssh` Propagation:** Running `gitmap pa --ssh` automatically forwards `--to-ssh` across both local and remote fleet pulls without re-entering fleet recursion, converting plain HTTPS remotes cleanly to SSH while preserving PAT-embedded URLs and repo-local `core.sshCommand`. Pass `gitmap pa --ssh --https` to explicitly opt out.
++ - **Non-Interactive GCM Popup Suppression (`BuildSafeGitEnvWithBase`):** All network Git commands and `git credential fill` probes enforce `GIT_CONFIG_COUNT=1` (`credential.interactive=never`), `GCM_INTERACTIVE=never`, `GCM_MODAL_PROMPT=false`, `GCM_GUI_PROMPT=false`, `GIT_TERMINAL_PROMPT=0`, `SSH_ASKPASS_REQUIRE=never`, and `GCM_NO_PERSIST=1` (never setting `GCM_CREDENTIAL_STORE=cache` on Windows per `RCA-58`), preventing blocking Windows `git-credential-manager.exe` ("Connect to GitHub") modals.
++ - **Single-Binary `gitmap doctor` & Safe Swap (`DEL-02` / `Plan 577`):** `gitmap doctor` runs the live `binaries` check (`FindDuplicateGitmapBinaries`) to flag shadow `gitmap` binaries on `PATH` outside canonical `%LOCALAPPDATA%\gitmap-cli\gitmap.exe` (Windows) / `~/.local/bin/gitmap` (POSIX), and `gitmap swap-binary` writes per-ID logs (`gitmap-swap-<id>.log`) and verifies target SHA-256 with automatic `.old`/`.bak` rollback on mismatch.
++ # Fleet SSH pull with automatic --to-ssh propagation (opt out with --https)
++ gitmap pa --ssh
++ gitmap pa --ssh --https
++ # Deploy mesh keys + verified whitespace-free GitHub url.insteadOf (preview / opt-out)
++ gitmap ssh deploy-keys --dry-run --json
++ gitmap ssh deploy-keys --skip-insteadof
++ # Single-binary PATH health verification
++ gitmap doctor
 ```
